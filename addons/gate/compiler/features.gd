@@ -86,13 +86,39 @@ static func register_settings() -> void:
 static var _current: Dictionary = {}
 
 
+## GATE++ generated sources receive their own defaults unless the project explicitly
+## overrides a feature or changes it at runtime. Ordinary .gate sources use the
+## project's configured feature values unchanged.
+static func overrides_for_path(path: String, project_config: ConfigFile = null) -> Dictionary:
+	var normalized: String = "/" + path.trim_prefix("res://").trim_prefix("/")
+	if not normalized.contains("/gatepp_build/"):
+		return {}
+	var config: ConfigFile = project_config
+	if config == null:
+		config = ConfigFile.new()
+		config.load("res://project.godot")
+	var overrides: Dictionary = {}
+	for row in ROWS:
+		if row["group"] != GROUP_FEATURES:
+			continue
+		var id: String = String(row["id"])
+		var key: String = setting_path(id)
+		var explicitly_saved: bool = config.has_section_key("gate", "features/" + id)
+		var live_value: bool = bool(ProjectSettings.get_setting(key, row["default"]))
+		var changed_at_runtime: bool = live_value != bool(row["default"])
+		if not explicitly_saved and not changed_at_runtime:
+			overrides[id] = true
+	return overrides
+
+
 ## Read once, at the start of a compile, so parsing, checking and emitting one
 ## file always agree, whatever else touches Project Settings in between.
-static func snapshot() -> void:
+static func snapshot(overrides: Dictionary = {}) -> void:
 	_current = {}
 	for row in ROWS:
-		var key: String = setting_path(row["id"])
-		_current[row["id"]] = bool(ProjectSettings.get_setting(key, row["default"]))
+		var id: String = String(row["id"])
+		var key: String = setting_path(id)
+		_current[id] = bool(overrides[id]) if overrides.has(id) else bool(ProjectSettings.get_setting(key, row["default"]))
 
 
 static func enabled(id: String) -> bool:
@@ -101,13 +127,20 @@ static func enabled(id: String) -> bool:
 	return default_of(id)
 
 
-## `id=1,id=2,...` in table order, read fresh: the build-cache key. Any flag
-## flipping changes this string, so it invalidates every file's cache entry the
-## same way a registry change does.
+## `id=1,id=2,...` in table order, read fresh: the build-cache key.
 static func cache_key() -> String:
+	return _cache_key_with(overrides_for_path(""))
+
+
+static func cache_key_for_path(path: String) -> String:
+	return _cache_key_with(overrides_for_path(path))
+
+
+static func _cache_key_with(overrides: Dictionary) -> String:
 	var parts: PackedStringArray = PackedStringArray()
 	for row in ROWS:
-		var key: String = setting_path(row["id"])
-		var v: bool = bool(ProjectSettings.get_setting(key, row["default"]))
-		parts.append("%s=%s" % [row["id"], "1" if v else "0"])
+		var id: String = String(row["id"])
+		var key: String = setting_path(id)
+		var v: bool = bool(overrides[id]) if overrides.has(id) else bool(ProjectSettings.get_setting(key, row["default"]))
+		parts.append("%s=%s" % [id, "1" if v else "0"])
 	return ",".join(parts)
