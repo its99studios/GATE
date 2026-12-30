@@ -405,6 +405,12 @@ func _answer(method: String, id: Variant, params: Dictionary) -> Dictionary:
 				"definitionProvider": true,
 				"hoverProvider": true,
 				"documentSymbolProvider": true,
+				"referencesProvider": true,
+				"renameProvider": true,
+				"semanticTokensProvider": {
+					"legend": {"tokenTypes": ["type"], "tokenModifiers": ["declaration"]},
+					"full": true
+				},
 			},
 			"serverInfo": {"name": "GATE", "version": _plugin_version()},
 		})
@@ -431,6 +437,14 @@ func _answer(method: String, id: Variant, params: Dictionary) -> Dictionary:
 			return _Protocol.result(id, dialect.call(
 				"answer", method, path, _docs.text_of(path), params, _docs, _encoding
 			))
+		# These capabilities are advertised for registered dialects. GATE documents
+		# have no corresponding references, rename edits or semantic-token entries.
+		if method == "textDocument/references":
+			return _Protocol.result(id, [])
+		if method == "textDocument/rename":
+			return _Protocol.result(id, {"changes": {}})
+		if method == "textDocument/semanticTokens/full":
+			return _Protocol.result(id, {"data": []})
 
 	# --- capability dispatch: one lane's entries go here, nothing else moves ---
 	if method == _Editing.COMPLETION or method == _Editing.SIGNATURE_HELP:
