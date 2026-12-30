@@ -1,3 +1,5 @@
+**_This is a fork of the original [GATE](https://github.com/Blade67/GATE) repository. This version of GATE is customized for [GATE++](https://github.com/its99studios/GATEPP). GATE++ releases include this version of GATE, so you do not need to download it individually._**
+
 # GATE
 
 GATE is a [GDScript](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_basics.html)
