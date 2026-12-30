@@ -14,6 +14,10 @@ const ACTIVE: StringName = &"gate_active"
 const SCRIPT_PATH: String = "res://addons/gate/editor/script.gd"
 
 
+func _get_recognized_extensions() -> PackedStringArray:
+	return PackedStringArray(["gate"])
+
+
 func _handles_type(type: StringName) -> bool:
 	return _is_active() and (type == &"Script" or type == &"GATEScript" or type == &"Resource")
 
