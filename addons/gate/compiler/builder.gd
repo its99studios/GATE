@@ -2185,26 +2185,11 @@ static func _line_with(source: String, needle: String) -> int:
 func _probe(source: String, out_path: String) -> bool:
 	probed += 1
 	var probe: GDScript = GDScript.new()
-	var probe_source: String = source
-	var own: String = _own_class_name(source)
-	var registered_here: bool = false
-	if own != "" and out_path != "":
-		for info in ProjectSettings.get_global_class_list():
-			if (String(info["class"]) == own
-					and same_path(String(info["path"]), out_path)):
-				registered_here = true
-				break
-	if registered_here:
-		# Keep the registered global class name when probing its actual output path.
-		# Renaming it would make self-references resolve to a different script type.
-		probe.resource_path = out_path
-	else:
-		if out_path != "":
-			# `path_join`, not "%s/%s": at the project root `get_base_dir()` is already
-			# "res://", and "res:///x.gd" is a path Godot cannot resolve a script by.
-			probe.resource_path = _free_probe_path(out_path.get_base_dir())
-		probe_source = _renamed(source)["source"]
-	probe.source_code = probe_source
+	if out_path != "":
+		# `path_join`, not "%s/%s": at the project root `get_base_dir()` is already
+		# "res://", and "res:///x.gd" is a path Godot cannot resolve a script by.
+		probe.resource_path = _free_probe_path(out_path.get_base_dir())
+	probe.source_code = _renamed(source)["source"]
 	if _preload_gone(probe.source_code, out_path) != "":
 		probe.resource_path = ""
 		return false
