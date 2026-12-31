@@ -1870,12 +1870,13 @@ func _validate(source: String, out_path: String, declared_here: Dictionary,
 	if deep >= DEEP_CLASSES:
 		_deep[out_path] = deep
 		return UNVERIFIED_DEEP
+	if _in_cycle(out_path):
+		# A temporary probe has a different resource identity. In a preload cycle,
+		# dependencies can resolve back to the real script, producing incompatible
+		# duplicate class types. Check the written script in place instead.
+		return _check_registered(out_path, source)
 	if _probe(source, out_path):
 		return VERIFIED
-	if _in_cycle(out_path):
-		# a probe under another path loads its own copy of the class, while the cycle
-		# comes back to the file on disk: two scripts for one class. Check it in place.
-		return _check_registered(out_path, source)
 	var own: String = _own_class_name(source)
 	var self_named: bool = own != "" and _names_itself(source, own)
 	if _settled(out_path, pending):
